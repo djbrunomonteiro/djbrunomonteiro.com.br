@@ -52,6 +52,14 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'ferramentas/acervo',
+    title: 'Acervo de Conhecimento | Ferramentas | Bruno Monteiro',
+    loadComponent: () =>
+      import('./tools/knowledge-hub/knowledge-hub-page.component').then(
+        (m) => m.KnowledgeHubPageComponent,
+      ),
+  },
+  {
     path: '**',
     redirectTo: '',
   },

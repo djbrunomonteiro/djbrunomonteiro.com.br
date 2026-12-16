@@ -1,0 +1,329 @@
+<app-tool-shell
+  icon="◈"
+  title="Acervo de Conhecimento"
+  subtitle="Biblioteca curada de acervos gratuitos de livros, e-books e cursos — adicione seus próprios links e favoritos."
+  [fullWidth]="true"
+>
+  <div class="tool-card toolbar-card">
+    <div class="toolbar-top">
+      <div class="tool-field search-field">
+        <label for="kh-search" class="sr-only">Buscar acervos e cursos</label>
+        <input
+          id="kh-search"
+          type="text"
+          placeholder="Buscar por instituição, assunto ou tag (ex: Sebrae, finanças, liderança, UFF)..."
+          [value]="searchQuery()"
+          (input)="onSearchInput($event)"
+        />
+      </div>
+
+      <div class="tool-field kind-select">
+        <label for="kh-kind" class="sr-only">Filtrar por tipo</label>
+        <select id="kh-kind" [value]="kindFilter()" (change)="onKindFilterChange($event)">
+          @for (k of kinds; track k.id) {
+            <option [value]="k.id">{{ k.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="tool-actions">
+        <button type="button" class="btn-primary" (click)="startCreate()">+ Novo link</button>
+        <button type="button" class="btn-secondary btn-sm" (click)="exportCustomJson()">
+          Exportar JSON
+        </button>
+        <label class="btn-ghost btn-sm import-label">
+          Importar JSON
+          <input type="file" accept="application/json,.json" (change)="onImportJsonSelected($event)" />
+        </label>
+      </div>
+    </div>
+
+    <div class="tool-tabs filter-row" role="group" aria-label="Filtrar por categoria">
+      @for (cat of allCategories(); track cat.id) {
+        <button
+          type="button"
+          class="tool-tab"
+          [class.active]="categoryFilter() === cat.id"
+          (click)="setCategoryFilter(cat.id)"
+        >
+          {{ cat.label }}
+          @if (cat.isCustom) {
+            <span
+              class="cat-remove"
+              title="Remover categoria"
+              (click)="removeCustomCategory(cat.id, $event)"
+            >
+              ×
+            </span>
+          }
+        </button>
+      }
+      <button
+        type="button"
+        class="tool-tab"
+        [class.active]="categoryFilter() === 'pinned'"
+        (click)="setCategoryFilter('pinned')"
+      >
+        ★ Favoritos ({{ pinnedIds().size }})
+      </button>
+
+      @if (addingCategory()) {
+        <div class="inline-cat-form">
+          <input
+            type="text"
+            class="inline-cat-input"
+            placeholder="Nome da categoria..."
+            [value]="newCategoryName()"
+            (input)="onNewCategoryInput($event)"
+            (keydown.enter)="confirmAddCategory()"
+            (keydown.escape)="cancelAddCategory()"
+          />
+          <button type="button" class="btn-primary btn-sm" (click)="confirmAddCategory()">
+            Criar
+          </button>
+          <button type="button" class="btn-ghost btn-sm" (click)="cancelAddCategory()">✕</button>
+        </div>
+      } @else {
+        <button type="button" class="tool-tab add-cat-btn" (click)="openAddCategory()">
+          + Categoria
+        </button>
+      }
+    </div>
+
+    @if (error() && !modalOpen()) {
+      <div class="tool-banner error status-gap" role="alert">{{ error() }}</div>
+    }
+    @if (notice() && !modalOpen()) {
+      <div class="tool-banner success status-gap" role="status">{{ notice() }}</div>
+    }
+  </div>
+
+  <section class="resources-grid" aria-label="Acervos e cursos gratuitos">
+    @if (filteredResources().length === 0) {
+      <div class="tool-card empty-board">
+        <p class="tool-muted">Nenhum acervo encontrado para esse filtro.</p>
+        <button
+          type="button"
+          class="btn-secondary btn-sm"
+          (click)="setCategoryFilter('all'); kindFilter.set('all'); searchQuery.set('')"
+        >
+          Limpar filtros
+        </button>
+      </div>
+    } @else {
+      @for (item of filteredResources(); track item.id) {
+        <article class="resource-card">
+          <div class="card-head">
+            <div class="card-badges">
+              <span class="source-badge">{{ item.source }}</span>
+              <span class="mini-badge">{{ kindLabel(item.kind) }}</span>
+              @if (!item.isPreset) {
+                <span class="mini-badge badge-custom">Meu</span>
+              }
+            </div>
+
+            <div class="card-head-actions">
+              @if (!item.isPreset) {
+                <button
+                  type="button"
+                  class="icon-btn"
+                  aria-label="Editar link"
+                  title="Editar"
+                  (click)="startEdit(item)"
+                >
+                  ✎
+                </button>
+              }
+              <button
+                type="button"
+                class="pin-btn"
+                [class.pinned]="pinnedIds().has(item.id)"
+                [attr.aria-label]="
+                  pinnedIds().has(item.id) ? 'Remover dos favoritos' : 'Favoritar'
+                "
+                (click)="togglePin(item.id, $event)"
+              >
+                {{ pinnedIds().has(item.id) ? '★' : '☆' }}
+              </button>
+            </div>
+          </div>
+
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.description }}</p>
+
+          <div class="card-meta">
+            <span class="cat-tag">{{ categoryLabel(item.category) }}</span>
+            @for (tag of item.tags; track tag) {
+              <span class="hash-tag">#{{ tag }}</span>
+            }
+          </div>
+
+          <div class="card-foot">
+            <span class="domain" [title]="item.url">{{ hostname(item.url) }}</span>
+            <div class="foot-actions">
+              <button type="button" class="btn-ghost btn-sm" (click)="copyLink(item)">
+                Copiar
+              </button>
+              <a
+                class="btn-primary btn-sm"
+                [href]="item.url"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Acessar ↗
+              </a>
+            </div>
+          </div>
+        </article>
+      }
+    }
+  </section>
+
+  @if (modalOpen()) {
+    <div
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Adicionar ou editar link do acervo"
+      (click)="onBackdropClick($event)"
+    >
+      <div class="modal-dialog tool-card">
+        <div class="tool-card-header">
+          <h2>{{ editingId() ? 'Editar link' : 'Adicionar novo acervo ou curso' }}</h2>
+          <button type="button" class="btn-ghost btn-sm" (click)="closeModal()">✕ Fechar</button>
+        </div>
+
+        @if (error()) {
+          <div class="tool-banner error modal-alert" role="alert">{{ error() }}</div>
+        }
+
+        <div class="modal-form">
+          <div class="tool-controls">
+            <div class="tool-field">
+              <label for="kh-source">Instituição / Fonte</label>
+              <input
+                id="kh-source"
+                type="text"
+                placeholder="Ex: Sebrae, USP, Fundação Bradesco..."
+                [value]="draftSource()"
+                (input)="onDraftSource($event)"
+              />
+            </div>
+
+            <div class="tool-field">
+              <label for="kh-title">Título / Tema</label>
+              <input
+                id="kh-title"
+                type="text"
+                placeholder="Ex: Cursos gratuitos de gestão e finanças"
+                [value]="draftTitle()"
+                (input)="onDraftTitle($event)"
+              />
+            </div>
+          </div>
+
+          <div class="tool-field">
+            <label for="kh-url">URL do acervo ou curso</label>
+            <input
+              id="kh-url"
+              type="text"
+              placeholder="https://..."
+              [value]="draftUrl()"
+              (input)="onDraftUrl($event)"
+            />
+          </div>
+
+          <div class="tool-controls">
+            <div class="tool-field">
+              <div class="field-label-row">
+                <label for="kh-cat">Categoria</label>
+                <button
+                  type="button"
+                  class="link-btn"
+                  (click)="editorAddingCategory.set(!editorAddingCategory())"
+                >
+                  {{ editorAddingCategory() ? 'Cancelar' : '+ Nova categoria' }}
+                </button>
+              </div>
+
+              @if (editorAddingCategory()) {
+                <div class="inline-cat-form">
+                  <input
+                    type="text"
+                    placeholder="Ex: Idiomas, Design..."
+                    [value]="editorNewCategoryName()"
+                    (input)="onEditorNewCategoryInput($event)"
+                    (keydown.enter)="confirmEditorAddCategory()"
+                  />
+                  <button
+                    type="button"
+                    class="btn-primary btn-sm"
+                    (click)="confirmEditorAddCategory()"
+                  >
+                    Adicionar
+                  </button>
+                </div>
+              } @else {
+                <select id="kh-cat" [value]="draftCategory()" (change)="onDraftCategory($event)">
+                  @for (cat of selectableCategories(); track cat.id) {
+                    <option [value]="cat.id">{{ cat.label }}</option>
+                  }
+                </select>
+              }
+            </div>
+
+            <div class="tool-field">
+              <label for="kh-draft-kind">Tipo de conteúdo</label>
+              <select id="kh-draft-kind" [value]="draftKind()" (change)="onDraftKind($event)">
+                <option value="ebooks">Livros & E-books</option>
+                <option value="cursos">Cursos</option>
+                <option value="acervo">Acervo / Biblioteca</option>
+                <option value="artigos">Artigos & Guias</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="tool-field">
+            <label for="kh-desc">Descrição curta</label>
+            <textarea
+              id="kh-desc"
+              rows="3"
+              placeholder="O que você encontra nesse link?"
+              [value]="draftDescription()"
+              (input)="onDraftDescription($event)"
+            ></textarea>
+          </div>
+
+          <div class="tool-field">
+            <label for="kh-tags">Tags (separadas por vírgula)</label>
+            <input
+              id="kh-tags"
+              type="text"
+              placeholder="gratis, certificado, pdf"
+              [value]="draftTags()"
+              (input)="onDraftTags($event)"
+            />
+          </div>
+
+          <div class="tool-actions">
+            <button type="button" class="btn-primary" (click)="saveDraft()">Salvar link</button>
+            @if (editingId(); as id) {
+              @for (item of customResources(); track item.id) {
+                @if (item.id === id) {
+                  <button
+                    type="button"
+                    class="btn-ghost"
+                    (click)="deleteCustomResource(item)"
+                  >
+                    Excluir
+                  </button>
+                }
+              }
+            }
+            <button type="button" class="btn-ghost" (click)="closeModal()">Cancelar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</app-tool-shell>

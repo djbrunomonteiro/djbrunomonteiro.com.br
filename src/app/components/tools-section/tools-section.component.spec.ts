@@ -23,6 +23,7 @@ describe('ToolsSectionComponent', () => {
       'Conversor de Áudio',
       'Datas em Planilhas → ISO',
       'Stickers de Prompts',
+      'Acervo de Conhecimento',
     ]);
 
     fixture.componentInstance.setCategory('audio');

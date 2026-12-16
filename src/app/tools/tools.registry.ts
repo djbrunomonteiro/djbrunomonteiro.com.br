@@ -1,7 +1,7 @@
-export type ToolCategory = 'all' | 'pdf' | 'audio' | 'planilhas' | 'prompts' | 'imagens';
+export type ToolCategory = 'all' | 'pdf' | 'audio' | 'planilhas' | 'prompts' | 'imagens' | 'estudos';
 
 export interface ToolDefinition {
-  readonly slug: 'pdf' | 'audio' | 'planilhas-iso' | 'stickers-prompts' | 'imagens';
+  readonly slug: 'pdf' | 'audio' | 'planilhas-iso' | 'stickers-prompts' | 'imagens' | 'acervo';
   readonly route: string;
   readonly category: Exclude<ToolCategory, 'all'>;
   readonly categoryLabel: string;
@@ -67,6 +67,17 @@ export const TOOLS_REGISTRY: readonly ToolDefinition[] = [
       'Mural de prompts reutilizáveis com variáveis inteligentes, presets prontos, favoritos e cópia em 1 clique.',
     highlights: ['Variáveis {{campo}}', 'Presets curados', 'Favoritos e backup JSON', 'ChatGPT / Claude / Gemini'],
   },
+  {
+    slug: 'acervo',
+    route: '/ferramentas/acervo',
+    category: 'estudos',
+    categoryLabel: 'Conhecimento',
+    icon: '◈',
+    name: 'Acervo de Conhecimento',
+    description:
+      'Agregador de acervos gratuitos de livros, e-books e cursos com busca, filtros, favoritos e links personalizados.',
+    highlights: ['Livros e cursos grátis', 'Busca e filtros', 'Favoritos', 'Adicionar links'],
+  },
 ];
 
 export const TOOL_CATEGORIES: readonly { id: ToolCategory; label: string }[] = [
@@ -76,4 +87,5 @@ export const TOOL_CATEGORIES: readonly { id: ToolCategory; label: string }[] = [
   { id: 'audio', label: 'Áudio' },
   { id: 'planilhas', label: 'Planilhas' },
   { id: 'prompts', label: 'IA & Prompts' },
+  { id: 'estudos', label: 'Conhecimento' },
 ];
