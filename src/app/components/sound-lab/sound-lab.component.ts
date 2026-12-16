@@ -12,7 +12,6 @@ import { YoutubeSetsComponent } from '../youtube-sets/youtube-sets.component';
 export interface SoundPad {
   readonly id: string;
   readonly label: string;
-  readonly oggUrl: string;
   readonly mp3Url: string;
 }
 
@@ -32,30 +31,10 @@ export class SoundLabComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly pads: readonly SoundPad[] = [
-    {
-      id: 'base-1',
-      label: 'Base 1',
-      oggUrl: '/assets/audios/base-1.ogg',
-      mp3Url: '/assets/audios/base-1.mp3',
-    },
-    {
-      id: 'base-2',
-      label: 'Base 2',
-      oggUrl: '/assets/audios/base-2.ogg',
-      mp3Url: '/assets/audios/base-2.mp3',
-    },
-    {
-      id: 'base-3',
-      label: 'Base 3',
-      oggUrl: '/assets/audios/base-3.ogg',
-      mp3Url: '/assets/audios/base-3.mp3',
-    },
-    {
-      id: 'base-4',
-      label: 'Base 4',
-      oggUrl: '/assets/audios/base-4.ogg',
-      mp3Url: '/assets/audios/base-4.mp3',
-    },
+    { id: 'base-1', label: 'Base 1', mp3Url: '/assets/audios/base-1.mp3' },
+    { id: 'base-2', label: 'Base 2', mp3Url: '/assets/audios/base-2.mp3' },
+    { id: 'base-3', label: 'Base 3', mp3Url: '/assets/audios/base-3.mp3' },
+    { id: 'base-4', label: 'Base 4', mp3Url: '/assets/audios/base-4.mp3' },
   ];
 
   readonly active = signal<ReadonlySet<string>>(new Set());
@@ -228,28 +207,14 @@ export class SoundLabComponent {
       return cached;
     }
 
-    const preferOgg =
-      typeof Audio !== 'undefined' &&
-      new Audio().canPlayType('audio/ogg; codecs="vorbis"') !== '';
-    const urls = preferOgg ? [pad.oggUrl, pad.mp3Url] : [pad.mp3Url, pad.oggUrl];
-
-    let lastError: unknown;
-    for (const url of urls) {
-      try {
-        const response = await fetch(url);
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
-        }
-        const arrayBuffer = await response.arrayBuffer();
-        const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
-        this.buffers.set(pad.id, audioBuffer);
-        return audioBuffer;
-      } catch (err) {
-        lastError = err;
-      }
+    const response = await fetch(pad.mp3Url);
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
     }
-
-    throw lastError ?? new Error(`Failed to load audio for ${pad.id}`);
+    const arrayBuffer = await response.arrayBuffer();
+    const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
+    this.buffers.set(pad.id, audioBuffer);
+    return audioBuffer;
   }
 
   private startSource(
