@@ -1,0 +1,396 @@
+<app-tool-shell
+  icon="▤"
+  title="Estúdio de PDF"
+  subtitle="Converta imagens em PDF, exporte páginas como imagem, junte vários PDFs ou extraia páginas e texto."
+>
+  <div class="tool-tabs" role="tablist" aria-label="Operações de PDF">
+    <button
+      type="button"
+      class="tool-tab"
+      role="tab"
+      [class.active]="activeTab() === 'images-to-pdf'"
+      [attr.aria-selected]="activeTab() === 'images-to-pdf'"
+      (click)="setTab('images-to-pdf')"
+    >
+      Imagens → PDF
+    </button>
+    <button
+      type="button"
+      class="tool-tab"
+      role="tab"
+      [class.active]="activeTab() === 'pdf-to-images'"
+      [attr.aria-selected]="activeTab() === 'pdf-to-images'"
+      (click)="setTab('pdf-to-images')"
+    >
+      PDF → Imagens
+    </button>
+    <button
+      type="button"
+      class="tool-tab"
+      role="tab"
+      [class.active]="activeTab() === 'merge'"
+      [attr.aria-selected]="activeTab() === 'merge'"
+      (click)="setTab('merge')"
+    >
+      Juntar PDFs
+    </button>
+    <button
+      type="button"
+      class="tool-tab"
+      role="tab"
+      [class.active]="activeTab() === 'split'"
+      [attr.aria-selected]="activeTab() === 'split'"
+      (click)="setTab('split')"
+    >
+      Dividir / Rotacionar / Texto
+    </button>
+  </div>
+
+  @if (error()) {
+    <div class="tool-banner error" role="alert">{{ error() }}</div>
+  }
+  @if (notice()) {
+    <div class="tool-banner success" role="status">{{ notice() }}</div>
+  }
+  @if (progressText()) {
+    <div class="tool-banner" role="status">{{ progressText() }}</div>
+  }
+
+  @switch (activeTab()) {
+    @case ('images-to-pdf') {
+      <div class="tool-card">
+        <label
+          class="dropzone"
+          (dragover)="preventDrag($event)"
+          (drop)="onImagesDrop($event)"
+        >
+          <input
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif,image/bmp"
+            multiple
+            (change)="onImagesSelected($event)"
+          />
+          <strong>Arraste suas imagens aqui ou clique para selecionar</strong>
+          <small>JPG, PNG, WebP — selecione várias de uma vez e reordene abaixo</small>
+        </label>
+
+        @if (imageItems().length > 0) {
+          <div class="tool-controls section-gap">
+            <div class="tool-field">
+              <label for="pdf-page-size">Tamanho da página</label>
+              <select id="pdf-page-size" [value]="pageSize()" (change)="onPageSizeChange($event)">
+                <option value="a4">A4 (automático retrato/paisagem)</option>
+                <option value="letter">Carta (Letter)</option>
+                <option value="fit">Ajustar ao tamanho original da imagem</option>
+              </select>
+            </div>
+            <div class="tool-field">
+              <label for="pdf-margin">Margem</label>
+              <select id="pdf-margin" [value]="marginPt()" (change)="onMarginChange($event)">
+                <option value="0">Sem margem</option>
+                <option value="20">Pequena (20 pt)</option>
+                <option value="40">Média (40 pt)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="tool-file-list section-gap">
+            @for (item of imageItems(); track item.id; let i = $index) {
+              <div class="tool-file-row">
+                <div class="tool-file-meta">
+                  <strong>{{ i + 1 }}. {{ item.file.name }}</strong>
+                  <small>{{ item.sizeLabel }}</small>
+                </div>
+                <div class="tool-actions">
+                  <button
+                    type="button"
+                    class="btn-ghost btn-sm"
+                    [disabled]="i === 0"
+                    (click)="moveImage(i, -1)"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-ghost btn-sm"
+                    [disabled]="i === imageItems().length - 1"
+                    (click)="moveImage(i, 1)"
+                  >
+                    ↓
+                  </button>
+                  <button type="button" class="btn-ghost btn-sm" (click)="removeImage(item.id)">
+                    Remover
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="tool-actions section-gap">
+            <button
+              type="button"
+              class="btn-primary"
+              [disabled]="busy()"
+              (click)="convertImagesToPdf()"
+            >
+              {{ busy() ? 'Gerando PDF...' : 'Gerar e baixar PDF' }}
+            </button>
+            <button type="button" class="btn-ghost" (click)="imageItems.set([])">
+              Limpar lista
+            </button>
+          </div>
+        }
+      </div>
+    }
+
+    @case ('pdf-to-images') {
+      <div class="tool-card">
+        <label
+          class="dropzone"
+          (dragover)="preventDrag($event)"
+          (drop)="onRenderPdfDrop($event)"
+        >
+          <input type="file" accept="application/pdf,.pdf" (change)="onRenderPdfSelected($event)" />
+          <strong>Arraste um arquivo PDF aqui ou clique para escolher</strong>
+          <small>Exporte cada página em PNG, JPEG ou WebP de alta resolução</small>
+        </label>
+
+        @if (renderSourceFile(); as src) {
+          <div class="tool-file-row section-gap">
+            <div class="tool-file-meta">
+              <strong>{{ src.name }}</strong>
+              <small>{{ formatSize(src.size) }}</small>
+            </div>
+          </div>
+
+          <div class="tool-controls section-gap">
+            <div class="tool-field">
+              <label for="img-format">Formato de imagem</label>
+              <select
+                id="img-format"
+                [value]="imageFormat()"
+                (change)="onImageFormatChange($event)"
+              >
+                <option value="image/png">PNG (sem perda)</option>
+                <option value="image/jpeg">JPEG (menor tamanho)</option>
+                <option value="image/webp">WebP (moderno e leve)</option>
+              </select>
+            </div>
+            <div class="tool-field">
+              <label for="img-scale">Resolução / Escala</label>
+              <select
+                id="img-scale"
+                [value]="renderScale()"
+                (change)="onRenderScaleChange($event)"
+              >
+                <option value="1">1x (rápido / tela)</option>
+                <option value="1.5">1.5x (recomendado)</option>
+                <option value="2">2x (alta definição)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="tool-actions section-gap">
+            <button
+              type="button"
+              class="btn-primary"
+              [disabled]="busy()"
+              (click)="convertPdfToImages()"
+            >
+              {{ busy() ? 'Convertendo páginas...' : 'Converter PDF em imagens' }}
+            </button>
+            @if (renderedPages().length > 1) {
+              <button
+                type="button"
+                class="btn-secondary"
+                [disabled]="busy()"
+                (click)="downloadAllImagesZip()"
+              >
+                Baixar todas (.zip)
+              </button>
+            }
+          </div>
+        }
+
+        @if (renderedPages().length > 0) {
+          <div class="pages-grid section-gap">
+            @for (page of renderedPages(); track page.pageNumber) {
+              <div class="page-thumb">
+                <img [src]="page.previewUrl" [alt]="'Página ' + page.pageNumber" />
+                <div class="page-thumb-foot">
+                  <span>Pág. {{ page.pageNumber }} ({{ page.width }}×{{ page.height }})</span>
+                  <button
+                    type="button"
+                    class="btn-secondary btn-sm"
+                    (click)="downloadSingleImage(page)"
+                  >
+                    Baixar
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    @case ('merge') {
+      <div class="tool-card">
+        <label
+          class="dropzone"
+          (dragover)="preventDrag($event)"
+          (drop)="onMergeDrop($event)"
+        >
+          <input
+            type="file"
+            accept="application/pdf,.pdf"
+            multiple
+            (change)="onMergeFilesSelected($event)"
+          />
+          <strong>Arraste 2 ou mais PDFs aqui ou clique para selecionar</strong>
+          <small>Reordene a sequência antes de unificar em um único documento</small>
+        </label>
+
+        @if (mergeItems().length > 0) {
+          <div class="tool-file-list section-gap">
+            @for (item of mergeItems(); track item.id; let i = $index) {
+              <div class="tool-file-row">
+                <div class="tool-file-meta">
+                  <strong>{{ i + 1 }}. {{ item.file.name }}</strong>
+                  <small>
+                    {{ item.sizeLabel }}
+                    @if (item.pageCount) {
+                      · {{ item.pageCount }} página(s)
+                    }
+                  </small>
+                </div>
+                <div class="tool-actions">
+                  <button
+                    type="button"
+                    class="btn-ghost btn-sm"
+                    [disabled]="i === 0"
+                    (click)="moveMergeItem(i, -1)"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-ghost btn-sm"
+                    [disabled]="i === mergeItems().length - 1"
+                    (click)="moveMergeItem(i, 1)"
+                  >
+                    ↓
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-ghost btn-sm"
+                    (click)="removeMergeItem(item.id)"
+                  >
+                    Remover
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="tool-actions section-gap">
+            <button
+              type="button"
+              class="btn-primary"
+              [disabled]="busy() || mergeItems().length < 2"
+              (click)="runMergePdfs()"
+            >
+              {{ busy() ? 'Unificando...' : 'Juntar e baixar PDF' }}
+            </button>
+            <button type="button" class="btn-ghost" (click)="mergeItems.set([])">
+              Limpar lista
+            </button>
+          </div>
+        }
+      </div>
+    }
+
+    @case ('split') {
+      <div class="tool-card">
+        <label
+          class="dropzone"
+          (dragover)="preventDrag($event)"
+          (drop)="onSplitDrop($event)"
+        >
+          <input type="file" accept="application/pdf,.pdf" (change)="onSplitFileSelected($event)" />
+          <strong>Arraste um PDF para dividir, rotacionar ou extrair texto</strong>
+          <small>Informe intervalos como "1-3, 5, 8-10" ou extraia o conteúdo textual</small>
+        </label>
+
+        @if (splitFile(); as sf) {
+          <div class="tool-file-row section-gap">
+            <div class="tool-file-meta">
+              <strong>{{ sf.name }}</strong>
+              <small>{{ formatSize(sf.size) }} · {{ splitPageCount() }} página(s)</small>
+            </div>
+          </div>
+
+          <div class="tool-controls section-gap">
+            <div class="tool-field">
+              <label for="page-range">Páginas para extrair (ex: 1-3, 5)</label>
+              <input
+                id="page-range"
+                type="text"
+                [value]="pageRangeSpec()"
+                (input)="onPageRangeInput($event)"
+              />
+            </div>
+
+            <div class="tool-field">
+              <label for="pdf-rotation">Rotação das páginas</label>
+              <select id="pdf-rotation" [value]="rotation()" (change)="onRotationChange($event)">
+                <option value="0">Manter original (0°)</option>
+                <option value="90">Girar 90° sentido horário</option>
+                <option value="180">Girar 180°</option>
+                <option value="270">Girar 270° (90° anti-horário)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="tool-actions section-gap">
+            <button
+              type="button"
+              class="btn-primary"
+              [disabled]="busy()"
+              (click)="runSplitRotate()"
+            >
+              {{ busy() ? 'Processando...' : 'Gerar PDF com páginas selecionadas' }}
+            </button>
+            <button
+              type="button"
+              class="btn-secondary"
+              [disabled]="busy()"
+              (click)="runExtractText()"
+            >
+              Extrair texto do PDF
+            </button>
+          </div>
+
+          @if (extractedText(); as text) {
+            <div class="section-gap">
+              <div class="tool-card-header">
+                <h2>Texto extraído</h2>
+                <div class="tool-actions">
+                  <button type="button" class="btn-secondary btn-sm" (click)="copyExtractedText()">
+                    Copiar texto
+                  </button>
+                  <button type="button" class="btn-ghost btn-sm" (click)="downloadExtractedText()">
+                    Baixar .txt
+                  </button>
+                </div>
+              </div>
+              <div class="tool-field">
+                <textarea rows="10" readonly [value]="text"></textarea>
+              </div>
+            </div>
+          }
+        }
+      </div>
+    }
+  }
+</app-tool-shell>

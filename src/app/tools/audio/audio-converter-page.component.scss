@@ -1,0 +1,42 @@
+.section-gap {
+  margin-top: 18px;
+}
+
+.checkbox-gap {
+  margin-top: 14px;
+}
+
+.audio-job-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface-alt);
+}
+
+.job-head {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--blue);
+  transition: width 0.15s ease;
+}
+
+.audio-preview {
+  width: 100%;
+  height: 36px;
+}

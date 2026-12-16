@@ -1,0 +1,331 @@
+<app-tool-shell
+  icon="◫"
+  title="Estúdio de Imagens"
+  subtitle="Corte, gire, redimensione, comprima e converta fotos entre WebP, JPEG e PNG direto no navegador."
+>
+  <div class="tool-tabs" role="tablist" aria-label="Modos do Estúdio de Imagens">
+    <button
+      type="button"
+      class="tool-tab"
+      role="tab"
+      [class.active]="activeTab() === 'editor'"
+      [attr.aria-selected]="activeTab() === 'editor'"
+      (click)="setTab('editor')"
+    >
+      Cortar, Girar & Converter
+    </button>
+    <button
+      type="button"
+      class="tool-tab"
+      role="tab"
+      [class.active]="activeTab() === 'batch'"
+      [attr.aria-selected]="activeTab() === 'batch'"
+      (click)="setTab('batch')"
+    >
+      Comprimir & Converter em Lote
+    </button>
+  </div>
+
+  @if (error()) {
+    <div class="tool-banner error" role="alert">{{ error() }}</div>
+  }
+  @if (notice()) {
+    <div class="tool-banner success" role="status">{{ notice() }}</div>
+  }
+
+  @if (activeTab() === 'editor') {
+    <div class="tool-card">
+      @if (!editorFile()) {
+        <label
+          class="dropzone"
+          (dragover)="preventDrag($event)"
+          (drop)="onEditorDrop($event)"
+        >
+          <input
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif"
+            (change)="onEditorFileSelected($event)"
+          />
+          <strong>Arraste uma imagem aqui ou clique para escolher</strong>
+          <small>PNG, JPG, WebP, AVIF, GIF ou BMP — corte visual, rotação, redimensionamento e compressão</small>
+        </label>
+      } @else {
+        <div class="editor-layout">
+          <div class="stage-col">
+            @if (orientedPreviewUrl(); as previewUrl) {
+              <div class="crop-stage-wrap">
+                <div
+                  #cropStage
+                  class="crop-stage"
+                  (pointermove)="onCropDragMove($event)"
+                  (pointerup)="endCropDrag()"
+                  (pointercancel)="endCropDrag()"
+                >
+                  <img [src]="previewUrl" alt="Pré-visualização da imagem" draggable="false" />
+                  <div
+                    class="crop-box"
+                    [style.left.%]="crop().x * 100"
+                    [style.top.%]="crop().y * 100"
+                    [style.width.%]="crop().width * 100"
+                    [style.height.%]="crop().height * 100"
+                    (pointerdown)="startCropDrag('move', $event)"
+                  >
+                    <span class="handle nw" (pointerdown)="startCropDrag('nw', $event)"></span>
+                    <span class="handle ne" (pointerdown)="startCropDrag('ne', $event)"></span>
+                    <span class="handle sw" (pointerdown)="startCropDrag('sw', $event)"></span>
+                    <span class="handle se" (pointerdown)="startCropDrag('se', $event)"></span>
+                  </div>
+                </div>
+              </div>
+            }
+
+            <div class="stage-meta">
+              <span class="tool-chip">
+                Original: {{ orientedWidth() }}×{{ orientedHeight() }} ·
+                {{ formatSize(editorFile()!.size) }}
+              </span>
+              <span class="tool-chip">
+                Saída: {{ outputDimensions().width }}×{{ outputDimensions().height }} px
+              </span>
+              @if (editorResult(); as res) {
+                <span class="tool-chip chip-ok">
+                  Final: {{ formatSize(res.outputSize) }}
+                  ({{ res.savingsPercent >= 0 ? '-' + res.savingsPercent : '+' + -res.savingsPercent }}%)
+                </span>
+              }
+            </div>
+          </div>
+
+          <div class="controls-col">
+            <div class="tool-field">
+              <label>Proporção do corte</label>
+              <div class="option-pills">
+                @for (preset of aspectPresets; track preset.id) {
+                  <button
+                    type="button"
+                    class="opt-pill"
+                    [class.selected]="aspectPreset() === preset.id"
+                    (click)="applyAspectPreset(preset.id)"
+                  >
+                    {{ preset.label }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="tool-actions">
+              <button type="button" class="btn-secondary btn-sm" (click)="rotate90()">
+                ↻ Girar 90°
+              </button>
+              <button type="button" class="btn-secondary btn-sm" (click)="toggleFlipH()">
+                ⇄ Espelhar H
+              </button>
+              <button type="button" class="btn-secondary btn-sm" (click)="toggleFlipV()">
+                ⇅ Espelhar V
+              </button>
+              <button type="button" class="btn-ghost btn-sm" (click)="resetCrop()">
+                Resetar corte
+              </button>
+            </div>
+
+            <div class="tool-controls">
+              <div class="tool-field">
+                <label for="ed-format">Formato de saída</label>
+                <select
+                  id="ed-format"
+                  [value]="editorFormat()"
+                  (change)="onEditorFormatChange($event)"
+                >
+                  <option value="image/webp">WebP (menor tamanho)</option>
+                  <option value="image/jpeg">JPEG (universal)</option>
+                  <option value="image/png">PNG (sem perda / transparência)</option>
+                </select>
+              </div>
+
+              <div class="tool-field">
+                <label for="ed-maxw">Largura máxima</label>
+                <select
+                  id="ed-maxw"
+                  [value]="editorMaxWidth()"
+                  (change)="onEditorMaxWidthChange($event)"
+                >
+                  <option value="0">Manter tamanho do corte</option>
+                  <option value="1920">1920 px (Full HD)</option>
+                  <option value="1280">1280 px (Web / HD)</option>
+                  <option value="800">800 px (Leve)</option>
+                  <option value="512">512 px (Avatar)</option>
+                </select>
+              </div>
+            </div>
+
+            @if (editorFormat() !== 'image/png') {
+              <div class="tool-field">
+                <label for="ed-quality">Qualidade / Compressão: {{ editorQuality() }}%</label>
+                <input
+                  id="ed-quality"
+                  class="range-input"
+                  type="range"
+                  min="15"
+                  max="100"
+                  step="1"
+                  [value]="editorQuality()"
+                  (input)="onEditorQualityInput($event)"
+                />
+              </div>
+            }
+
+            <div class="tool-actions">
+              <button
+                type="button"
+                class="btn-primary"
+                [disabled]="busy()"
+                (click)="exportEditorImage(true)"
+              >
+                {{ busy() ? 'Processando...' : 'Exportar e baixar' }}
+              </button>
+              <button
+                type="button"
+                class="btn-secondary"
+                [disabled]="busy()"
+                (click)="exportEditorImage(false)"
+              >
+                Simular tamanho
+              </button>
+              <button type="button" class="btn-ghost" (click)="clearEditor()">Trocar foto</button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="tool-card">
+      <label
+        class="dropzone"
+        (dragover)="preventDrag($event)"
+        (drop)="onBatchDrop($event)"
+      >
+        <input
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif"
+          multiple
+          (change)="onBatchFilesSelected($event)"
+        />
+        <strong>Arraste várias imagens aqui ou clique para selecionar</strong>
+        <small>Comprima e converta em lote para WebP, JPEG ou PNG com download em .zip</small>
+      </label>
+
+      <div class="tool-controls section-gap">
+        <div class="tool-field">
+          <label for="batch-format">Formato de saída</label>
+          <select
+            id="batch-format"
+            [value]="batchFormat()"
+            (change)="onBatchFormatChange($event)"
+          >
+            <option value="image/webp">WebP (recomendado)</option>
+            <option value="image/jpeg">JPEG</option>
+            <option value="image/png">PNG (sem perda)</option>
+          </select>
+        </div>
+
+        <div class="tool-field">
+          <label for="batch-maxw">Largura máxima</label>
+          <select
+            id="batch-maxw"
+            [value]="batchMaxWidth()"
+            (change)="onBatchMaxWidthChange($event)"
+          >
+            <option value="0">Manter original</option>
+            <option value="1920">1920 px (Full HD)</option>
+            <option value="1280">1280 px (Web)</option>
+            <option value="800">800 px (Miniatura / leve)</option>
+          </select>
+        </div>
+
+        @if (batchFormat() !== 'image/png') {
+          <div class="tool-field">
+            <label for="batch-quality">Qualidade: {{ batchQuality() }}%</label>
+            <input
+              id="batch-quality"
+              class="range-input"
+              type="range"
+              min="15"
+              max="100"
+              step="1"
+              [value]="batchQuality()"
+              (input)="onBatchQualityInput($event)"
+            />
+          </div>
+        }
+      </div>
+
+      @if (batchJobs().length > 0) {
+        <div class="tool-actions section-gap">
+          <button type="button" class="btn-primary" [disabled]="busy()" (click)="processBatch()">
+            {{ busy() ? 'Otimizando...' : 'Comprimir / Converter (' + batchJobs().length + ')' }}
+          </button>
+          @if (completedBatchJobs().length > 1) {
+            <button
+              type="button"
+              class="btn-secondary"
+              [disabled]="busy()"
+              (click)="downloadBatchZip()"
+            >
+              Baixar todas (.zip)
+            </button>
+          }
+          <button type="button" class="btn-ghost" [disabled]="busy()" (click)="clearBatch()">
+            Limpar fila
+          </button>
+
+          @if (batchSavingsSummary(); as sum) {
+            <span class="tool-chip chip-ok">
+              Total: {{ formatSize(sum.before) }} → {{ formatSize(sum.after) }}
+              ({{ sum.pct >= 0 ? '-' + sum.pct : '+' + -sum.pct }}%)
+            </span>
+          }
+        </div>
+
+        <div class="tool-file-list section-gap">
+          @for (job of batchJobs(); track job.id) {
+            <div class="tool-file-row">
+              <div class="batch-left">
+                <img class="batch-thumb" [src]="job.previewUrl" [alt]="job.file.name" />
+                <div class="tool-file-meta">
+                  <strong>{{ job.file.name }}</strong>
+                  <small>
+                    Original: {{ formatSize(job.file.size) }}
+                    @if (job.result; as res) {
+                      · Final: {{ formatSize(res.outputSize) }} ({{ res.width }}×{{ res.height }})
+                      · {{ res.savingsPercent >= 0 ? '-' + res.savingsPercent : '+' + -res.savingsPercent }}%
+                    }
+                  </small>
+                </div>
+              </div>
+
+              <div class="tool-actions">
+                @if (job.status === 'done' && job.result) {
+                  <button
+                    type="button"
+                    class="btn-primary btn-sm"
+                    (click)="downloadBatchItem(job)"
+                  >
+                    Baixar
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="btn-ghost btn-sm"
+                  [disabled]="busy()"
+                  (click)="removeBatchJob(job.id)"
+                >
+                  Remover
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</app-tool-shell>

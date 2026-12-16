@@ -1,0 +1,263 @@
+<app-tool-shell
+  icon="▦"
+  title="Datas em Planilhas → ISO"
+  subtitle="Padronize datas de planilhas (.xlsx, .xls, .csv, .tsv) ou dados colados do Excel para o padrão ISO 8601."
+>
+  <div class="tool-card">
+    <div class="tool-card-header">
+      <div class="tool-tabs" role="tablist" aria-label="Modo de entrada">
+        <button
+          type="button"
+          class="tool-tab"
+          role="tab"
+          [class.active]="inputMode() === 'file'"
+          [attr.aria-selected]="inputMode() === 'file'"
+          (click)="setInputMode('file')"
+        >
+          Enviar arquivo
+        </button>
+        <button
+          type="button"
+          class="tool-tab"
+          role="tab"
+          [class.active]="inputMode() === 'paste'"
+          [attr.aria-selected]="inputMode() === 'paste'"
+          (click)="setInputMode('paste')"
+        >
+          Colar do Excel / CSV
+        </button>
+      </div>
+
+      <div class="tool-actions">
+        <button type="button" class="btn-secondary btn-sm" (click)="loadSample()">
+          Carregar exemplo
+        </button>
+        @if (activeSheet()) {
+          <button type="button" class="btn-ghost btn-sm" (click)="clearAll()">Limpar</button>
+        }
+      </div>
+    </div>
+
+    @if (inputMode() === 'file') {
+      <label
+        class="dropzone"
+        [class.dragging]="dragging()"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave()"
+        (drop)="onDrop($event)"
+      >
+        <input
+          type="file"
+          accept=".xlsx,.xls,.ods,.csv,.tsv,.txt"
+          (change)="onFileSelected($event)"
+        />
+        <strong>Arraste sua planilha aqui ou clique para escolher</strong>
+        <small>Suporta .xlsx, .xls, .ods, .csv e .tsv — múltiplas abas incluídas</small>
+      </label>
+    } @else {
+      <div class="tool-field">
+        <label for="paste-area">Cole células direto do Excel, Google Sheets ou CSV</label>
+        <textarea
+          id="paste-area"
+          rows="6"
+          placeholder="Ex: Nome&#9;Data&#10;Ana&#9;16/12/2026"
+          [value]="pastedText()"
+          (input)="onPastedInput($event)"
+        ></textarea>
+      </div>
+      <div class="tool-actions paste-actions">
+        <button type="button" class="btn-primary" (click)="parsePasted()">
+          Analisar dados colados
+        </button>
+      </div>
+    }
+
+    @if (loading()) {
+      <p class="tool-muted status-msg">Lendo planilha...</p>
+    }
+    @if (error()) {
+      <div class="tool-banner error status-msg" role="alert">{{ error() }}</div>
+    }
+    @if (notice()) {
+      <div class="tool-banner success status-msg" role="status">{{ notice() }}</div>
+    }
+  </div>
+
+  @if (activeSheet() && result(); as res) {
+    <div class="tool-card">
+      <div class="tool-card-header">
+        <h2>Configurações da conversão</h2>
+        @if (sheets().length > 1) {
+          <div class="tool-tabs" role="group" aria-label="Selecionar aba">
+            @for (sheet of sheets(); track sheet.name; let i = $index) {
+              <button
+                type="button"
+                class="tool-tab"
+                [class.active]="activeSheetIndex() === i"
+                (click)="selectSheet(i)"
+              >
+                {{ sheet.name }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="tool-controls">
+        <div class="tool-field">
+          <label for="iso-format">Formato ISO de saída</label>
+          <select id="iso-format" [value]="outputFormat()" (change)="onOutputFormatChange($event)">
+            <option value="date">YYYY-MM-DD (Data ISO)</option>
+            <option value="datetime-local">YYYY-MM-DDTHH:mm:ss (Data e hora)</option>
+            <option value="datetime-offset">YYYY-MM-DDTHH:mm:ss-03:00 (Com fuso)</option>
+            <option value="datetime-utc">YYYY-MM-DDTHH:mm:ssZ (UTC)</option>
+          </select>
+        </div>
+
+        <div class="tool-field">
+          <label for="date-order">Datas ambíguas (ex: 05/06/2026)</label>
+          <select
+            id="date-order"
+            [value]="ambiguousOrder()"
+            (change)="onAmbiguousOrderChange($event)"
+          >
+            <option value="DMY">DD/MM/AAAA (Brasil — padrão)</option>
+            <option value="MDY">MM/DD/AAAA (EUA)</option>
+          </select>
+        </div>
+
+        @if (showTimezoneControl()) {
+          <div class="tool-field">
+            <label for="tz-offset">Fuso horário de origem</label>
+            <select id="tz-offset" [value]="timezoneOffset()" (change)="onTimezoneChange($event)">
+              <option value="-03:00">-03:00 (Brasília)</option>
+              <option value="-04:00">-04:00 (Manaus / Cuiabá)</option>
+              <option value="-05:00">-05:00 (Rio Branco)</option>
+              <option value="-02:00">-02:00 (Fernando de Noronha)</option>
+              <option value="+00:00">+00:00 (UTC)</option>
+            </select>
+          </div>
+        }
+      </div>
+
+      <div class="checkbox-row">
+        <label class="tool-checkbox">
+          <input type="checkbox" [checked]="hasHeader()" (change)="onHasHeaderChange($event)" />
+          Primeira linha é cabeçalho
+        </label>
+        <label class="tool-checkbox">
+          <input
+            type="checkbox"
+            [checked]="parseExcelSerial()"
+            (change)="onExcelSerialChange($event)"
+          />
+          Converter números seriais do Excel (ex: 46372)
+        </label>
+        <label class="tool-checkbox">
+          <input
+            type="checkbox"
+            [checked]="parseUnixTimestamp()"
+            (change)="onUnixTimestampChange($event)"
+          />
+          Converter Unix timestamp
+        </label>
+      </div>
+
+      <div class="columns-picker">
+        <div class="columns-picker-head">
+          <span class="tool-muted">Colunas selecionadas para converter:</span>
+          <button type="button" class="btn-ghost btn-sm" (click)="redetectColumns()">
+            Detectar automaticamente
+          </button>
+        </div>
+
+        <div class="column-pills">
+          @for (header of res.headers; track $index; let colIdx = $index) {
+            <button
+              type="button"
+              class="col-pill"
+              [class.selected]="selectedColumns().has(colIdx)"
+              [attr.aria-pressed]="selectedColumns().has(colIdx)"
+              (click)="toggleColumn(colIdx)"
+            >
+              <span>{{ selectedColumns().has(colIdx) ? '✓' : '+' }}</span>
+              {{ header }}
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="tool-card">
+      <div class="tool-card-header">
+        <div>
+          <h2>Pré-visualização e exportação</h2>
+          <div class="stats-row">
+            <span class="tool-chip">{{ res.stats.totalRows }} linhas</span>
+            <span class="tool-chip chip-ok">{{ res.stats.convertedCells }} datas convertidas</span>
+            @if (res.stats.unrecognizedCells > 0) {
+              <span class="tool-chip chip-warn">
+                {{ res.stats.unrecognizedCells }} não reconhecidas (mantidas originais)
+              </span>
+            }
+          </div>
+        </div>
+
+        <div class="tool-actions">
+          <button type="button" class="btn-primary" (click)="exportXlsx()">Baixar .xlsx</button>
+          <button type="button" class="btn-secondary" (click)="exportCsv(';')">
+            Baixar .csv (Excel BR)
+          </button>
+          <button type="button" class="btn-secondary" (click)="exportCsv(',')">
+            Baixar .csv (,)
+          </button>
+          <button type="button" class="btn-ghost" (click)="copyAsTsv()">
+            Copiar para colar
+          </button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="preview-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              @for (header of res.headers; track $index; let colIdx = $index) {
+                <th [class.col-active]="selectedColumns().has(colIdx)">
+                  {{ header }}
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of previewRows(); track $index; let rowIdx = $index) {
+              <tr>
+                <td class="row-num">{{ rowIdx + 1 }}</td>
+                @for (cell of row; track $index) {
+                  <td
+                    [class.cell-converted]="cell.status === 'converted'"
+                    [class.cell-warn]="cell.status === 'unrecognized'"
+                  >
+                    @if (cell.status === 'converted' && cell.changed) {
+                      <span class="orig">{{ cell.original }}</span>
+                      <span class="conv">{{ cell.converted }}</span>
+                    } @else {
+                      <span>{{ cell.converted }}</span>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (res.rows.length > previewRows().length) {
+        <p class="tool-muted preview-note">
+          Mostrando as primeiras {{ previewRows().length }} de {{ res.rows.length }} linhas. A
+          exportação inclui todas as linhas.
+        </p>
+      }
+    </div>
+  }
+</app-tool-shell>
