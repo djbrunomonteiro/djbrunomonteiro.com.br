@@ -1,0 +1,65 @@
+.projects {
+  display: flex;
+  flex-direction: column;
+}
+
+.project {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 14px 0;
+  gap: 18px;
+  text-align: left;
+}
+
+.project:first-child {
+  padding-top: 0;
+}
+
+.project img {
+  width: 78px;
+  height: 60px;
+  flex: 0 0 78px;
+  object-fit: cover;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.project span {
+  flex: 1;
+  min-width: 0;
+}
+
+.project strong {
+  display: block;
+  font-size: 19px;
+  line-height: 1.25;
+}
+
+.project small {
+  display: block;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.project b {
+  font-size: 24px;
+  font-weight: 400;
+}
+
+.project:hover strong {
+  color: var(--blue);
+}
+
+@media (max-width: 760px) {
+  .project img {
+    width: 68px;
+    height: 54px;
+    flex-basis: 68px;
+  }
+}

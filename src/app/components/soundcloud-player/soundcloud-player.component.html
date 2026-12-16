@@ -1,0 +1,36 @@
+<div class="sets-header">
+  <h3>Live Sets</h3>
+  <a
+    class="link"
+    [href]="profileUrl()"
+    target="_blank"
+    rel="noopener noreferrer"
+  >
+    SoundCloud <span aria-hidden="true">↗</span>
+  </a>
+</div>
+
+<div class="player-frame">
+  @defer (on viewport) {
+    <iframe
+      class="player-iframe"
+      title="Player do SoundCloud — DJ Bruno Monteiro"
+      [src]="embedUrl()"
+      [style.height.px]="height()"
+      loading="lazy"
+      allow="autoplay"
+    ></iframe>
+  } @placeholder {
+    <div class="player-placeholder" [style.height.px]="height()">
+      <span>Carregando player do SoundCloud…</span>
+      <a
+        class="link"
+        [href]="profileUrl()"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Ouvir no SoundCloud <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+  }
+</div>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050810">
+  <meta name="description" content="Portfólio de Bruno Monteiro, DJ e desenvolvedor fullstack. Projetos, música e ferramentas úteis.">
+  <title>Bruno Monteiro | DJ & Desenvolvedor</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="container site-header">
+    <a class="logo" href="#inicio" aria-label="Bruno Monteiro, início">BM<span>.</span></a>
+    <nav aria-label="Navegação principal">
+      <a href="#musica">Música</a><a href="#projetos">Projetos</a><a href="#ferramentas">Ferramentas</a><a href="#sobre">Sobre</a><button class="plain" data-info="Contato" data-message="Adicione aqui seu endereço de e-mail ou link de contato.">Contato</button>
+    </nav>
+  </header>
+  <main class="container" id="inicio">
+    <section class="intro"><h1>Bruno Monteiro</h1><p>DJ &amp; Desenvolvedor</p></section>
+    <section class="duo" aria-label="DJ e desenvolvedor">
+      <div class="duo-side">
+        <article class="hero dj">
+          <div><h2>DJ</h2><p>Música eletrônica</p><a class="link" href="#musica">Ouvir sets <span aria-hidden="true">↗</span></a></div>
+        </article>
+        <section class="side-content" id="musica">
+          <h3>Sound Lab</h3>
+          <div class="sound-lab" aria-label="Pads demonstrativos">
+            <div class="pads"><button data-pad="kick" aria-pressed="false">Kick</button><button data-pad="bass" aria-pressed="false">Bass</button><button data-pad="synth" aria-pressed="false">Synth</button><button data-pad="vocal" aria-pressed="false">Vocal</button></div>
+            <div class="wave" id="wave" aria-hidden="true"></div>
+            <button class="stop" id="stop" aria-label="Parar todos os sons">■</button>
+          </div>
+          <h3 class="sets-heading">Live Sets</h3>
+          <div class="set-grid">
+            <button class="set set-one" data-info="Gospel Remix – Set House Trance" data-message="Adicione a URL do seu vídeo ou arquivo de áudio para ativar a reprodução."><span class="play">▶</span><span>Gospel Remix – Set House Trance</span></button>
+            <button class="set set-two" data-info="Eletrônica 2020 – Live Set" data-message="Adicione a URL do seu vídeo ou arquivo de áudio para ativar a reprodução."><span class="play">▶</span><span>Eletrônica 2020 – Live Set</span></button>
+          </div>
+        </section>
+      </div>
+      <div class="duo-side">
+        <article class="hero dev">
+          <div><h2>DEV</h2><p>Desenvolvimento fullstack</p><a class="link" href="#projetos">Ver projetos <span aria-hidden="true">↗</span></a></div>
+        </article>
+        <section class="side-content" id="projetos">
+          <h3>Projetos</h3>
+          <div class="projects">
+            <button class="project" data-info="Pontualizei" data-message="Gestão de ponto e equipe. Configure o endereço oficial do projeto neste botão."><img src="assets/pontualizei.webp" alt=""><span><strong>Pontualizei</strong><small>Gestão de ponto</small></span><b aria-hidden="true">→</b></button>
+            <a class="project" href="https://deupeixe.com.br" target="_blank" rel="noopener noreferrer"><img src="assets/deupeixe.webp" alt=""><span><strong>DeuPeixe</strong><small>Gestão para piscicultura</small></span><b aria-hidden="true">→</b></a>
+            <a class="project" href="https://egbhub.com.br" target="_blank" rel="noopener noreferrer"><img src="assets/egbhub.webp" alt=""><span><strong>EGBHUB</strong><small>Música e comunidade</small></span><b aria-hidden="true">→</b></a>
+          </div>
+        </section>
+      </div>
+    </section>
+    <section class="about section" id="sobre">
+      <div><h2>Quem sou</h2><p>Sou Bruno Monteiro, DJ e desenvolvedor fullstack.<br>Gosto de unir tecnologia, criatividade e música para criar novas experiências.</p>
+        <div class="about-links"><button class="plain link" data-info="Currículo" data-message="Adicione o arquivo PDF do seu currículo.">Currículo ↗</button><button class="plain link" data-info="GitHub" data-message="Configure a URL do seu perfil GitHub.">GitHub ↗</button><span class="stack">Angular · NestJS · Ionic · TypeScript</span></div>
+      </div>
+      <img class="portrait" src="assets/perfil.webp" alt="Retrato de Bruno Monteiro">
+    </section>
+    <section class="section tools-section" id="ferramentas">
+      <div class="section-heading"><div><h2>Ferramentas úteis</h2><p>Uma coleção de ferramentas que uso no dia a dia.</p></div><button class="plain link show-all">Ver todas as ferramentas ↗</button></div>
+      <div class="filters" role="group" aria-label="Filtrar ferramentas"><button class="active" data-filter="all" aria-pressed="true">Todas</button><button data-filter="dev" aria-pressed="false">Dev</button><button data-filter="audio" aria-pressed="false">Áudio</button><button data-filter="prod" aria-pressed="false">Produtividade</button></div>
+      <div class="tools-grid">
+        <button class="tool" data-category="dev" data-tool="json"><span class="tool-icon">{ }</span><strong>Formatador JSON</strong><small>Formate e valide JSON de forma simples e rápida.</small><span class="arrow">→</span></button>
+        <button class="tool" data-category="audio" data-info="Conversor de áudio" data-message="Em breve. Esta ferramenta ainda precisa ser integrada."><span class="tool-icon">▥</span><strong>Conversor de áudio</strong><small>Converta arquivos de áudio entre formatos populares.</small><span class="arrow">→</span></button>
+        <button class="tool" data-category="dev" data-tool="uuid"><span class="tool-icon">▢</span><strong>Gerador de UUID</strong><small>Gere UUIDs (v4) únicos com um clique.</small><span class="arrow">→</span></button>
+        <button class="tool" data-category="prod" data-info="Conversor de arquivos" data-message="Em breve. Esta ferramenta ainda precisa ser integrada."><span class="tool-icon">⇧</span><strong>Conversor de arquivos</strong><small>Converta arquivos entre diversos formatos.</small><span class="arrow">→</span></button>
+      </div>
+    </section>
+  </main>
+  <footer class="container footer"><strong>Bruno Monteiro</strong><nav aria-label="Rodapé"><a href="#musica">Música</a><span>·</span><a href="#projetos">Projetos</a><span>·</span><a href="#ferramentas">Ferramentas</a></nav></footer>
+  <dialog id="modal"><div class="dialog-head"><h2 id="modal-title"></h2><button class="close" aria-label="Fechar">×</button></div><div id="modal-body"></div></dialog>
+  <script src="script.js"></script>
+</body>
+</html>

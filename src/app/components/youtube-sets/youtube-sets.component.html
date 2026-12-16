@@ -1,0 +1,27 @@
+<div class="videos-header">
+  <h3>Vídeos</h3>
+  <a
+    class="link"
+    [href]="channelUrl"
+    target="_blank"
+    rel="noopener noreferrer"
+  >
+    YouTube <span aria-hidden="true">↗</span>
+  </a>
+</div>
+
+<div class="set-grid">
+  @for (video of sets; track video.id) {
+    <a
+      class="set"
+      [href]="video.url"
+      target="_blank"
+      rel="noopener noreferrer"
+      [style.background-image]="'linear-gradient(0deg, #02050bec, transparent 78%), url(' + video.cover + ')'"
+      [attr.aria-label]="'Assistir no YouTube: ' + video.title"
+    >
+      <span class="play" aria-hidden="true">▶</span>
+      <span>{{ video.title }}</span>
+    </a>
+  }
+</div>

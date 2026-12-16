@@ -1,0 +1,21 @@
+<header class="container site-header">
+  <a class="logo" routerLink="/" aria-label="Bruno Monteiro, início">BM<span>.</span></a>
+  <nav aria-label="Navegação principal">
+    <a routerLink="/" fragment="musica">Música</a>
+    <a routerLink="/" fragment="projetos">Projetos</a>
+    <a routerLink="/ferramentas" routerLinkActive="active">Ferramentas</a>
+    <a routerLink="/" fragment="sobre">Sobre</a>
+    <a routerLink="/" fragment="sobre">Contato</a>
+    <button
+      type="button"
+      class="theme-toggle"
+      [attr.aria-label]="themeService.isLight() ? 'Ativar tema escuro' : 'Ativar tema claro'"
+      [attr.aria-pressed]="themeService.isLight()"
+      [title]="themeService.isLight() ? 'Mudar para tema escuro' : 'Mudar para tema claro'"
+      (click)="toggleTheme()"
+    >
+      <span aria-hidden="true">{{ themeService.isLight() ? '☾' : '☀' }}</span>
+      <span class="theme-label">{{ themeService.isLight() ? 'Escuro' : 'Claro' }}</span>
+    </button>
+  </nav>
+</header>
