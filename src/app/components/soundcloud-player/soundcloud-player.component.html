@@ -15,6 +15,9 @@
     <iframe
       class="player-iframe"
       title="Player do SoundCloud — DJ Bruno Monteiro"
+      width="100%"
+      [attr.height]="height()"
+      scrolling="no"
       [src]="embedUrl()"
       [style.height.px]="height()"
       loading="lazy"

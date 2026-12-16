@@ -11,6 +11,7 @@
   font-size: 28px;
   font-weight: 700;
   letter-spacing: -1.6px;
+  margin-right: auto;
 }
 
 .site-header nav {
@@ -21,7 +22,8 @@
 }
 
 .site-header nav a:hover,
-.site-header nav a.active {
+.site-header nav a.active,
+.site-header nav .nav-link:hover {
   color: var(--blue);
   text-decoration: underline;
   text-underline-offset: 5px;
@@ -48,15 +50,27 @@
 
 @media (max-width: 760px) {
   .site-header {
-    align-items: flex-start;
-    padding: 14px 0;
+    padding: 12px 0;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 10px 12px;
+  }
+
+  .logo {
+    order: 1;
+  }
+
+  .theme-toggle {
+    order: 2;
   }
 
   .site-header nav {
+    order: 3;
+    width: 100%;
     flex-wrap: wrap;
-    gap: 14px;
+    justify-content: space-between;
+    gap: 8px 12px;
     font-size: 14px;
+    padding-top: 6px;
+    border-top: 1px solid var(--line-subtle);
   }
 }

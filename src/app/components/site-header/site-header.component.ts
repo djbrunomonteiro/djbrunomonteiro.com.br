@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { ContactModalService } from '../../services/contact-modal.service';
 import { ThemeService } from '../../services/theme.service';
 
 @Component({
@@ -11,8 +12,13 @@ import { ThemeService } from '../../services/theme.service';
 })
 export class SiteHeaderComponent {
   protected readonly themeService = inject(ThemeService);
+  private readonly contactModal = inject(ContactModalService);
 
   toggleTheme(): void {
     this.themeService.toggle();
+  }
+
+  openContact(): void {
+    this.contactModal.open();
   }
 }

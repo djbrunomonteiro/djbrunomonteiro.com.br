@@ -10,6 +10,7 @@
   background-position: center;
   background-size: cover;
   color: #f7f8fa;
+  box-shadow: var(--card-shadow);
 }
 
 .hero.dj {
@@ -20,6 +21,30 @@
 .hero.dev {
   background-image: linear-gradient(90deg, #060a10e8 0%, #060a1040 55%, transparent 100%),
     url('/assets/dev.webp');
+}
+
+:host-context([data-theme='light']) .hero {
+  color: #0f172a;
+}
+
+:host-context([data-theme='light']) .hero.dj {
+  background-image: linear-gradient(
+      90deg,
+      rgba(244, 247, 251, 0.92) 0%,
+      rgba(244, 247, 251, 0.45) 48%,
+      transparent 100%
+    ),
+    url('/assets/dj-light.webp');
+}
+
+:host-context([data-theme='light']) .hero.dev {
+  background-image: linear-gradient(
+      90deg,
+      rgba(244, 247, 251, 0.92) 0%,
+      rgba(244, 247, 251, 0.45) 48%,
+      transparent 100%
+    ),
+    url('/assets/dev-light.webp');
 }
 
 .hero h2 {
@@ -37,6 +62,10 @@
 .hero .link {
   font-size: 17px;
   color: #00c7f4;
+}
+
+:host-context([data-theme='light']) .hero .link {
+  color: #0284c7;
 }
 
 @media (max-width: 760px) {

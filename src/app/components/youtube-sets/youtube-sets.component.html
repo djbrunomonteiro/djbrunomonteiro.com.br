@@ -17,7 +17,7 @@
       [href]="video.url"
       target="_blank"
       rel="noopener noreferrer"
-      [style.background-image]="'linear-gradient(0deg, #02050bec, transparent 78%), url(' + video.cover + ')'"
+      [style.background-image]="backgroundFor(video)"
       [attr.aria-label]="'Assistir no YouTube: ' + video.title"
     >
       <span class="play" aria-hidden="true">▶</span>
