@@ -1,0 +1,427 @@
+<app-tool-shell
+  icon="✦"
+  title="Stickers de Prompts"
+  subtitle="Prompts reutilizáveis com variáveis preenchíveis, preview ao vivo e cópia em 1 clique."
+  [fullWidth]="true"
+>
+  <div class="tool-card toolbar-card">
+    <div class="toolbar-top">
+      <div class="tool-field search-field">
+        <label for="sticker-search" class="sr-only">Buscar stickers</label>
+        <input
+          id="sticker-search"
+          type="text"
+          placeholder="Buscar sticker por título, assunto ou tag (ex: estudo, debug, dj)..."
+          [value]="searchQuery()"
+          (input)="onSearchInput($event)"
+        />
+      </div>
+
+      <div class="tool-actions">
+        <button type="button" class="btn-primary" (click)="startCreate()">+ Novo sticker</button>
+        <button type="button" class="btn-secondary btn-sm" (click)="exportCustomJson()">
+          Exportar JSON
+        </button>
+        <label class="btn-ghost btn-sm import-label">
+          Importar JSON
+          <input type="file" accept="application/json,.json" (change)="onImportJsonSelected($event)" />
+        </label>
+      </div>
+    </div>
+
+    <div class="tool-tabs filter-row" role="group" aria-label="Filtrar stickers por categoria">
+      @for (cat of allCategories(); track cat.id) {
+        <button
+          type="button"
+          class="tool-tab"
+          [class.active]="categoryFilter() === cat.id"
+          (click)="setCategoryFilter(cat.id)"
+        >
+          {{ cat.label }}
+          @if (cat.isCustom) {
+            <span
+              class="cat-remove"
+              title="Remover categoria"
+              (click)="removeCustomCategory(cat.id, $event)"
+            >
+              ×
+            </span>
+          }
+        </button>
+      }
+      <button
+        type="button"
+        class="tool-tab"
+        [class.active]="categoryFilter() === 'pinned'"
+        (click)="setCategoryFilter('pinned')"
+      >
+        ★ Favoritos ({{ pinnedIds().size }})
+      </button>
+
+      @if (addingCategory()) {
+        <div class="inline-cat-form">
+          <input
+            type="text"
+            class="inline-cat-input"
+            placeholder="Nome da categoria..."
+            [value]="newCategoryName()"
+            (input)="onNewCategoryInput($event)"
+            (keydown.enter)="confirmAddCategory()"
+            (keydown.escape)="cancelAddCategory()"
+          />
+          <button type="button" class="btn-primary btn-sm" (click)="confirmAddCategory()">
+            Criar
+          </button>
+          <button type="button" class="btn-ghost btn-sm" (click)="cancelAddCategory()">✕</button>
+        </div>
+      } @else {
+        <button type="button" class="tool-tab add-cat-btn" (click)="openAddCategory()">
+          + Categoria
+        </button>
+      }
+    </div>
+
+    @if (error() && modalMode() === 'closed') {
+      <div class="tool-banner error status-gap" role="alert">{{ error() }}</div>
+    }
+    @if (notice() && modalMode() === 'closed') {
+      <div class="tool-banner success status-gap" role="status">{{ notice() }}</div>
+    }
+  </div>
+
+  <section class="stickers-board" aria-label="Mural de stickers">
+    @if (filteredStickers().length === 0) {
+      <div class="tool-card empty-board">
+        <p class="tool-muted">Nenhum sticker encontrado para esse filtro.</p>
+        <button type="button" class="btn-secondary btn-sm" (click)="setCategoryFilter('all')">
+          Ver todos os stickers
+        </button>
+      </div>
+    } @else {
+      @for (sticker of filteredStickers(); track sticker.id) {
+        <article
+          class="sticker-card"
+          [class]="'sticker-card accent-' + sticker.color"
+          tabindex="0"
+          (click)="selectSticker(sticker)"
+          (keydown.enter)="selectSticker(sticker)"
+        >
+          <div class="sticker-head">
+            <div class="sticker-badges">
+              <span class="mini-badge">{{ categoryLabel(sticker.category) }}</span>
+              @if (!sticker.isPreset) {
+                <span class="mini-badge badge-custom">Meu</span>
+              }
+            </div>
+
+            <div class="sticker-head-actions">
+              <button
+                type="button"
+                class="icon-btn"
+                [attr.aria-label]="sticker.isPreset ? 'Duplicar sticker' : 'Editar sticker'"
+                [title]="sticker.isPreset ? 'Duplicar / Personalizar' : 'Editar'"
+                (click)="startEdit(sticker, $event)"
+              >
+                ✎
+              </button>
+              <button
+                type="button"
+                class="pin-btn"
+                [class.pinned]="pinnedIds().has(sticker.id)"
+                [attr.aria-label]="
+                  pinnedIds().has(sticker.id) ? 'Remover dos favoritos' : 'Fixar nos favoritos'
+                "
+                (click)="togglePin(sticker.id, $event)"
+              >
+                {{ pinnedIds().has(sticker.id) ? '★' : '☆' }}
+              </button>
+            </div>
+          </div>
+
+          <h3>{{ sticker.title }}</h3>
+          <p>{{ sticker.summary }}</p>
+
+          @if (sticker.tags.length > 0) {
+            <div class="sticker-tags">
+              @for (tag of sticker.tags; track tag) {
+                <span>#{{ tag }}</span>
+              }
+            </div>
+          }
+
+          <div class="sticker-foot">
+            <span class="var-count">
+              @if (variableCount(sticker) > 0) {
+                {{ variableCount(sticker) }} campo(s)
+              } @else {
+                Texto fixo (1 clique)
+              }
+            </span>
+            <span class="open-hint">Usar →</span>
+          </div>
+        </article>
+      }
+    }
+  </section>
+
+  @if (modalMode() !== 'closed') {
+    <div
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="modalMode() === 'edit' ? 'Editor de sticker' : 'Usar sticker de prompt'"
+      (click)="onBackdropClick($event)"
+    >
+      <div class="modal-dialog tool-card">
+        @if (modalMode() === 'edit') {
+          <div class="tool-card-header">
+            <h2>{{ editingId() ? 'Editar sticker' : 'Criar novo sticker' }}</h2>
+            <button type="button" class="btn-ghost btn-sm" (click)="closeModal()">✕ Fechar</button>
+          </div>
+
+          @if (error()) {
+            <div class="tool-banner error modal-alert" role="alert">{{ error() }}</div>
+          }
+
+          <div class="panel-form">
+            <div class="tool-controls">
+              <div class="tool-field">
+                <label for="draft-title">Título do sticker</label>
+                <input
+                  id="draft-title"
+                  type="text"
+                  placeholder="Ex: Estudo Dinâmico & Imersivo"
+                  [value]="draftTitle()"
+                  (input)="onDraftTitle($event)"
+                />
+              </div>
+
+              <div class="tool-field">
+                <label for="draft-summary">Descrição curta</label>
+                <input
+                  id="draft-summary"
+                  type="text"
+                  placeholder="Para que você usa esse prompt no dia a dia?"
+                  [value]="draftSummary()"
+                  (input)="onDraftSummary($event)"
+                />
+              </div>
+            </div>
+
+            <div class="tool-controls">
+              <div class="tool-field">
+                <div class="field-label-row">
+                  <label for="draft-cat">Categoria</label>
+                  <button
+                    type="button"
+                    class="link-btn"
+                    (click)="editorAddingCategory.set(!editorAddingCategory())"
+                  >
+                    {{ editorAddingCategory() ? 'Cancelar' : '+ Nova categoria' }}
+                  </button>
+                </div>
+
+                @if (editorAddingCategory()) {
+                  <div class="inline-cat-form">
+                    <input
+                      type="text"
+                      placeholder="Ex: Inglês, Finanças, Marketing..."
+                      [value]="editorNewCategoryName()"
+                      (input)="onEditorNewCategoryInput($event)"
+                      (keydown.enter)="confirmEditorAddCategory()"
+                    />
+                    <button
+                      type="button"
+                      class="btn-primary btn-sm"
+                      (click)="confirmEditorAddCategory()"
+                    >
+                      Adicionar
+                    </button>
+                  </div>
+                } @else {
+                  <select
+                    id="draft-cat"
+                    [value]="draftCategory()"
+                    (change)="onDraftCategory($event)"
+                  >
+                    @for (cat of selectableCategories(); track cat.id) {
+                      <option [value]="cat.id">{{ cat.label }}</option>
+                    }
+                  </select>
+                }
+              </div>
+
+              <div class="tool-field">
+                <label for="draft-tags">Tags (separadas por vírgula)</label>
+                <input
+                  id="draft-tags"
+                  type="text"
+                  placeholder="estudo, matematica, resumo"
+                  [value]="draftTags()"
+                  (input)="onDraftTags($event)"
+                />
+              </div>
+            </div>
+
+            <div class="tool-field">
+              <label>Cor do sticker</label>
+              <div class="color-swatches">
+                @for (c of colors; track c.id) {
+                  <button
+                    type="button"
+                    class="swatch"
+                    [class]="'swatch swatch-' + c.id"
+                    [class.active]="draftColor() === c.id"
+                    (click)="draftColor.set(c.id)"
+                  >
+                    {{ c.label }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="tool-field">
+              <label for="draft-template">Prompt (use variáveis inteligentes)</label>
+              <textarea
+                id="draft-template"
+                rows="10"
+                [value]="draftTemplate()"
+                (input)="onDraftTemplate($event)"
+              ></textarea>
+              <small class="syntax-hint" ngNonBindable>
+                Sintaxe: <code>{{tema}}</code> (texto) ·
+                <code>{{foco=Prático}}</code> (valor padrão) ·
+                <code>{{nivel=Iniciante|Intermediário|Avançado}}</code> (opções)
+              </small>
+            </div>
+
+            @if (draftDetectedVariables().length > 0) {
+              <div class="detected-vars">
+                <span class="tool-muted">Campos detectados:</span>
+                @for (v of draftDetectedVariables(); track v.key) {
+                  <span class="tool-chip">
+                    {{ v.label }}{{ v.options.length ? ' (' + v.options.length + ' opções)' : '' }}
+                  </span>
+                }
+              </div>
+            }
+
+            <div class="tool-actions">
+              <button type="button" class="btn-primary" (click)="saveDraft()">Salvar sticker</button>
+              <button type="button" class="btn-ghost" (click)="cancelEdit()">Cancelar</button>
+            </div>
+          </div>
+        } @else if (activeSticker(); as sticker) {
+          <div class="tool-card-header">
+            <div>
+              <h2>{{ sticker.title }}</h2>
+              <p class="tool-muted panel-sub">{{ sticker.summary }}</p>
+            </div>
+
+            <div class="tool-actions">
+              <button type="button" class="btn-ghost btn-sm" (click)="startEdit(sticker)">
+                {{ sticker.isPreset ? 'Duplicar / Personalizar' : 'Editar' }}
+              </button>
+              @if (!sticker.isPreset) {
+                <button
+                  type="button"
+                  class="btn-ghost btn-sm"
+                  (click)="deleteCustomSticker(sticker)"
+                >
+                  Excluir
+                </button>
+              }
+              <button type="button" class="btn-ghost btn-sm" (click)="closeModal()">✕ Fechar</button>
+            </div>
+          </div>
+
+          @if (notice()) {
+            <div class="tool-banner success modal-alert" role="status">{{ notice() }}</div>
+          }
+
+          <div class="modal-use-grid">
+            <div class="panel-form">
+              @if (activeVariables().length > 0) {
+                @for (variable of activeVariables(); track variable.key) {
+                  <div class="tool-field">
+                    <label [attr.for]="'var-' + variable.key">{{ variable.label }}</label>
+
+                    @if (variable.options.length > 0) {
+                      <div class="option-pills" role="group" [attr.aria-label]="variable.label">
+                        @for (opt of variable.options; track opt) {
+                          <button
+                            type="button"
+                            class="opt-pill"
+                            [class.selected]="fieldValues()[variable.key] === opt"
+                            (click)="setFieldValue(variable.key, opt)"
+                          >
+                            {{ opt }}
+                          </button>
+                        }
+                      </div>
+                    } @else if (isMultilineField(variable.key)) {
+                      <textarea
+                        [id]="'var-' + variable.key"
+                        rows="4"
+                        [placeholder]="'Preencha ' + variable.label.toLowerCase() + '...'"
+                        [value]="fieldValues()[variable.key] ?? ''"
+                        (input)="onFieldInput(variable.key, $event)"
+                      ></textarea>
+                    } @else {
+                      <input
+                        [id]="'var-' + variable.key"
+                        type="text"
+                        [placeholder]="
+                          'Ex: ' + (variable.key === 'tema' ? 'Matemática básica' : variable.label)
+                        "
+                        [value]="fieldValues()[variable.key] ?? ''"
+                        (input)="onFieldInput(variable.key, $event)"
+                      />
+                    }
+                  </div>
+                }
+              } @else {
+                <p class="tool-muted">
+                  Este sticker não possui variáveis — pronto para copiar em 1 clique.
+                </p>
+              }
+            </div>
+
+            <div class="preview-block">
+              <div class="preview-head">
+                <span class="tool-muted">Preview do prompt pronto</span>
+                @if (activeVariables().length > 0) {
+                  <button type="button" class="btn-ghost btn-sm" (click)="resetFields()">
+                    Limpar campos
+                  </button>
+                }
+              </div>
+              <pre class="prompt-preview">{{ renderedPrompt() }}</pre>
+
+              @if (missingFields().length > 0) {
+                <p class="missing-hint">
+                  Campos ainda vazios: {{ missingFields().join(', ') }}
+                </p>
+              }
+            </div>
+          </div>
+
+          <div class="tool-actions panel-cta">
+            <button type="button" class="btn-primary" (click)="copyActivePrompt()">
+              Copiar prompt
+            </button>
+            <button type="button" class="btn-secondary btn-sm" (click)="openInAgent('chatgpt')">
+              Abrir no ChatGPT ↗
+            </button>
+            <button type="button" class="btn-secondary btn-sm" (click)="openInAgent('claude')">
+              Abrir no Claude ↗
+            </button>
+            <button type="button" class="btn-secondary btn-sm" (click)="openInAgent('gemini')">
+              Copiar e abrir Gemini ↗
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</app-tool-shell>

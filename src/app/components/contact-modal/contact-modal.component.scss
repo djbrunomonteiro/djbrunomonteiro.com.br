@@ -1,0 +1,15 @@
+.contact-dialog {
+  width: min(100%, 480px);
+  border-color: var(--border);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+.email-box {
+  margin: 16px 0 18px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface-alt);
+  font-size: 15px;
+  word-break: break-all;
+}

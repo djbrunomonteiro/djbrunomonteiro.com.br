@@ -1,9 +1,25 @@
-# DjBrunomonteiro Site 2023
+# Portfólio Bruno Monteiro
 
-[Angular CLI](https://github.com/angular/angular-cli) version 13.3.9.
+Portfólio pessoal em Angular 22, componentizado com standalone components e arquivos separados de TypeScript, HTML e SCSS.
 
-## Descrição
+## Desenvolvimento
 
-Projeto para meu site pessoal para o ano de 2023.
+```bash
+npm install
+npm start
+```
 
-![alt text](https://github.com/djbrunomonteiro/djbrunomonteiro-site2023/blob/main/src/assets/images/shot-site.png?raw=true)
+Abra `http://localhost:4200/` no navegador.
+
+## Estrutura
+
+- `src/app/components/`: cabeçalho, hero, Sound Lab, projetos, sobre, ferramentas e rodapé.
+- `public/assets/`: imagens e fontes públicas usadas pela aplicação Angular 22.
+- `docs/`: versão original do site em HTML/CSS/JavaScript, mantida como referência da migração.
+
+## Validação
+
+```bash
+npm run build
+npm test -- --watch=false
+```

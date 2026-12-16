@@ -1,0 +1,36 @@
+<main class="container tool-page" [class.full-width]="fullWidth()">
+  <header class="tool-bar">
+    <div class="tool-bar-left">
+      <a class="back-link" routerLink="/ferramentas" title="Voltar para todas as ferramentas">
+        ← Ferramentas
+      </a>
+      <span class="bar-sep" aria-hidden="true">/</span>
+      <span class="tool-badge-icon" aria-hidden="true">{{ icon() }}</span>
+      <h1 [title]="subtitle()">{{ title() }}</h1>
+    </div>
+
+    <div class="tool-bar-right">
+      <nav class="tool-switcher" aria-label="Alternar ferramenta">
+        @for (tool of tools; track tool.slug) {
+          <a
+            class="switcher-pill"
+            [routerLink]="tool.route"
+            routerLinkActive="active"
+          >
+            <span aria-hidden="true">{{ tool.icon }}</span>
+            <span>{{ tool.name }}</span>
+          </a>
+        }
+      </nav>
+
+      <div class="privacy-pill" [title]="subtitle() + ' — Todo o processamento roda no navegador.'">
+        <span class="dot" aria-hidden="true"></span>
+        100% local
+      </div>
+    </div>
+  </header>
+
+  <section class="tool-workspace">
+    <ng-content />
+  </section>
+</main>

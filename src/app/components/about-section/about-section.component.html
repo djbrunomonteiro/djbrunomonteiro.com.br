@@ -1,0 +1,27 @@
+<section class="section about" id="sobre">
+  <div>
+    <h2>Quem sou</h2>
+    <p>
+      Sou Bruno Monteiro, DJ e desenvolvedor fullstack.<br />
+      Gosto de unir tecnologia, inteligência artificial, criatividade e música para criar ferramentas
+      práticas e novas experiências digitais.
+    </p>
+    <div class="about-links">
+      <button type="button" class="plain link" (click)="openContact()">Contato ↗</button>
+      <a
+        class="link"
+        href="https://github.com/djbrunomonteiro"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        GitHub ↗
+      </a>
+      <span class="stack">Angular · NestJS · Ionic · TypeScript · IA</span>
+    </div>
+  </div>
+  <img
+    class="portrait"
+    [src]="themeService.isLight() ? '/assets/perfil-light.webp' : '/assets/perfil.webp'"
+    alt="Retrato de Bruno Monteiro"
+  />
+</section>

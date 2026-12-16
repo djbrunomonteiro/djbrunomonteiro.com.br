@@ -1,0 +1,30 @@
+<main class="container" id="inicio">
+  <section class="intro">
+    <h1>Bruno Monteiro</h1>
+    <p>DJ &amp; Desenvolvedor</p>
+  </section>
+  <section class="duo" aria-label="DJ e desenvolvedor">
+    <div class="duo-side">
+      <app-hero-card
+        variant="dj"
+        title="DJ"
+        subtitle="Música eletrônica"
+        link="Ouvir sets"
+        target="musica"
+      />
+      <app-sound-lab />
+    </div>
+    <div class="duo-side">
+      <app-hero-card
+        variant="dev"
+        title="DEV"
+        subtitle="Desenvolvimento fullstack"
+        link="Ver projetos"
+        target="projetos"
+      />
+      <app-project-list />
+    </div>
+  </section>
+  <app-about-section />
+  <app-tools-section />
+</main>

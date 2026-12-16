@@ -1,0 +1,66 @@
+<section class="side-content" id="musica">
+  <h3>Sound Lab</h3>
+
+  <div class="sound-lab" aria-label="Pads de áudio">
+    <div class="pads">
+      @for (pad of pads; track pad.id) {
+        <button
+          type="button"
+          class="pad"
+          [class.loading]="loading().has(pad.id)"
+          [attr.aria-pressed]="active().has(pad.id)"
+          (click)="toggle(pad.id)"
+        >
+          <span class="dot" aria-hidden="true"></span>
+          <span>{{ pad.label }}</span>
+        </button>
+      }
+    </div>
+
+    <div class="wave" [class.playing]="isPlaying()" aria-hidden="true">
+      @for (height of barHeights(); track $index) {
+        <i [style.--h.px]="height"></i>
+      }
+    </div>
+
+    <button
+      type="button"
+      class="stop"
+      [disabled]="!isPlaying() && loading().size === 0"
+      (click)="stopAll()"
+      aria-label="Parar todos os sons"
+      title="Parar todos os sons"
+    >
+      ■
+    </button>
+  </div>
+
+  <div class="sound-controls">
+    <label class="volume" for="sound-lab-volume">
+      <span class="volume-label">Volume</span>
+      <input
+        id="sound-lab-volume"
+        type="range"
+        min="0"
+        max="1"
+        step="0.01"
+        [value]="volume()"
+        (input)="onVolumeInput($event)"
+        aria-label="Volume do Sound Lab"
+      />
+      <span class="volume-value">{{ volumePercent() }}%</span>
+    </label>
+
+    <button
+      type="button"
+      class="random"
+      (click)="playRandom()"
+      aria-label="Tocar uma base aleatória"
+    >
+      <span aria-hidden="true">⇄</span> Aleatório
+    </button>
+  </div>
+
+  <app-soundcloud-player />
+  <app-youtube-sets />
+</section>

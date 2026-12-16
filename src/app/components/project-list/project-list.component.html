@@ -1,0 +1,26 @@
+<section class="side-content" id="projetos">
+  <h3>Projetos</h3>
+  <div class="projects">
+    @for (project of projects; track project.name) {
+      <a
+        class="project"
+        [href]="project.url"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <img
+          [src]="'/assets/' + project.image"
+          [alt]="project.name"
+          width="78"
+          height="60"
+          loading="lazy"
+        />
+        <span>
+          <strong>{{ project.name }}</strong>
+          <small>{{ project.description }}</small>
+        </span>
+        <b aria-hidden="true">→</b>
+      </a>
+    }
+  </div>
+</section>

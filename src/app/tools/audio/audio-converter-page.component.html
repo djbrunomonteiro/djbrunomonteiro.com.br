@@ -1,0 +1,172 @@
+<app-tool-shell
+  icon="▥"
+  title="Conversor de Áudio"
+  subtitle="Converta faixas em lote (WAV, MP3, FLAC, OGG, M4A, WebM) para MP3 até 320 kbps ou WAV 16/24-bit."
+>
+  <div class="tool-card">
+    <label
+      class="dropzone"
+      [class.dragging]="dragging()"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave()"
+      (drop)="onDrop($event)"
+    >
+      <input
+        type="file"
+        accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a,.aac,.webm,.opus"
+        multiple
+        (change)="onFilesSelected($event)"
+      />
+      <strong>Arraste seus arquivos de áudio aqui ou clique para escolher</strong>
+      <small>Suporta conversão em lote · MP3, WAV, FLAC, OGG, M4A, AAC e WebM</small>
+    </label>
+
+    <div class="tool-controls section-gap">
+      <div class="tool-field">
+        <label for="audio-format">Formato de saída</label>
+        <select id="audio-format" [value]="format()" (change)="onFormatChange($event)">
+          <option value="mp3">MP3 (compactado / DJ & streaming)</option>
+          <option value="wav">WAV (PCM sem perda)</option>
+        </select>
+      </div>
+
+      @if (format() === 'mp3') {
+        <div class="tool-field">
+          <label for="mp3-bitrate">Bitrate MP3</label>
+          <select id="mp3-bitrate" [value]="mp3Bitrate()" (change)="onBitrateChange($event)">
+            <option value="320">320 kbps (Máxima qualidade — DJ)</option>
+            <option value="256">256 kbps (Alta qualidade)</option>
+            <option value="192">192 kbps (Equilibrado)</option>
+            <option value="128">128 kbps (Arquivo menor)</option>
+          </select>
+        </div>
+      } @else {
+        <div class="tool-field">
+          <label for="wav-depth">Profundidade WAV</label>
+          <select id="wav-depth" [value]="wavBitDepth()" (change)="onBitDepthChange($event)">
+            <option value="16">16-bit PCM (CD / Padrão)</option>
+            <option value="24">24-bit PCM (Estúdio / Master)</option>
+          </select>
+        </div>
+      }
+
+      <div class="tool-field">
+        <label for="audio-rate">Taxa de amostragem</label>
+        <select id="audio-rate" [value]="sampleRate()" (change)="onSampleRateChange($event)">
+          <option value="original">Manter original</option>
+          <option value="44100">44.1 kHz (CD / DJ)</option>
+          <option value="48000">48 kHz (Vídeo / Broadcast)</option>
+        </select>
+      </div>
+
+      <div class="tool-field">
+        <label for="audio-channels">Canais</label>
+        <select id="audio-channels" [value]="channels()" (change)="onChannelsChange($event)">
+          <option value="original">Manter original</option>
+          <option value="2">Estéreo (2 canais)</option>
+          <option value="1">Mono (1 canal)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="checkbox-gap">
+      <label class="tool-checkbox">
+        <input
+          type="checkbox"
+          [checked]="normalizePeak()"
+          (change)="onNormalizeChange($event)"
+        />
+        Normalizar pico de volume (-0.5 dB)
+      </label>
+    </div>
+
+    @if (error()) {
+      <div class="tool-banner error section-gap" role="alert">{{ error() }}</div>
+    }
+    @if (notice()) {
+      <div class="tool-banner success section-gap" role="status">{{ notice() }}</div>
+    }
+
+    @if (jobs().length > 0) {
+      <div class="tool-actions section-gap">
+        <button type="button" class="btn-primary" [disabled]="busy()" (click)="convertAll()">
+          {{ busy() ? 'Convertendo...' : 'Converter todos (' + jobs().length + ')' }}
+        </button>
+
+        @if (completedJobs().length > 1) {
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="busy()"
+            (click)="downloadAllZip()"
+          >
+            Baixar todos (.zip)
+          </button>
+        }
+
+        <button type="button" class="btn-ghost" [disabled]="busy()" (click)="clearAll()">
+          Limpar fila
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (jobs().length > 0) {
+    <div class="tool-card">
+      <div class="tool-card-header">
+        <h2>Fila de conversão</h2>
+        <span class="tool-chip">{{ completedJobs().length }} / {{ jobs().length }} concluídos</span>
+      </div>
+
+      <div class="tool-file-list">
+        @for (job of jobs(); track job.id) {
+          <div class="audio-job-card">
+            <div class="tool-file-row job-head">
+              <div class="tool-file-meta">
+                <strong>{{ job.file.name }}</strong>
+                <small>
+                  Original: {{ formatSize(job.file.size) }}
+                  @if (job.result; as res) {
+                    · Convertido: {{ formatSize(res.outputSize) }} ·
+                    {{ formatTime(res.duration) }} · {{ res.sampleRate / 1000 }} kHz ·
+                    {{ res.channels === 1 ? 'Mono' : 'Estéreo' }}
+                  }
+                </small>
+              </div>
+
+              <div class="tool-actions">
+                @if (job.status === 'done' && job.result) {
+                  <button type="button" class="btn-primary btn-sm" (click)="downloadOne(job)">
+                    Baixar {{ job.result.filename.split('.').pop()?.toUpperCase() }}
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="btn-ghost btn-sm"
+                  [disabled]="busy()"
+                  (click)="removeJob(job.id)"
+                >
+                  Remover
+                </button>
+              </div>
+            </div>
+
+            @if (job.status === 'converting') {
+              <div class="progress-bar" role="progressbar" [attr.aria-valuenow]="job.progress">
+                <div class="progress-fill" [style.width.%]="job.progress"></div>
+              </div>
+            }
+
+            @if (job.error) {
+              <div class="tool-banner error">{{ job.error }}</div>
+            }
+
+            @if (job.previewUrl) {
+              <audio class="audio-preview" controls [src]="job.previewUrl"></audio>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+</app-tool-shell>
